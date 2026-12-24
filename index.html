@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>눈 오는 날</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky: #a7b3c2;    /* 눈구름 */
+    --snow: #f2f5f8;   /* 쌓인 눈 */
+    --shade: #8298b8;  /* 눈 그늘 */
+    --ink: #1f2c3d;    /* 젖은 나뭇가지 */
+    --mitten: #b4303c; /* 벙어리장갑 */
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--snow);
+    color: var(--ink);
+    font-family: "Gowun Dodum", "Malgun Gothic", sans-serif;
+    line-height: 1.8;
+    word-break: keep-all;
+  }
+  h1, h2, h3 { font-family: "Gowun Batang", "Batang", serif; line-height: 1.25; }
+  #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+
+  .field { position: relative; height: 100vh; min-height: 560px; overflow: hidden; background: var(--sky); }
+  .ground { position: absolute; left: 0; bottom: 0; width: 100%; height: 58%; }
+  #prints { position: absolute; left: 0; bottom: 0; width: 100%; height: 48%; cursor: crosshair; touch-action: pan-y; }
+  .title { position: absolute; top: 9%; left: 7%; right: 7%; pointer-events: none; }
+  h1 { font-size: clamp(3.2rem, 11vw, 8.5rem); font-weight: 400; letter-spacing: -.03em; }
+  .title p { margin-top: 16px; max-width: 26em; font-size: 1.1rem; }
+
+  .tools {
+    position: absolute; right: 7%; bottom: 24px; left: 7%; z-index: 3;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px 24px;
+  }
+  .tools label { display: flex; align-items: center; gap: 10px; }
+  input[type="range"] { width: 150px; accent-color: var(--mitten); }
+  button {
+    font: inherit; color: var(--snow); background: var(--mitten);
+    border: 0; border-radius: 4px; padding: 6px 16px; cursor: pointer;
+  }
+  button:hover { background: var(--ink); }
+  :focus-visible { outline: 3px solid var(--mitten); outline-offset: 3px; }
+
+  main { max-width: 760px; margin-left: 7%; padding: 110px 20px 90px 0; }
+  h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin-bottom: 56px; }
+
+  /* 하루는 순서가 있으므로 한 줄의 길로 이어 놓는다 */
+  .day { list-style: none; }
+  .day li {
+    position: relative; display: grid; grid-template-columns: 110px 1fr; gap: 20px;
+    padding: 0 0 64px 34px;
+    border-left: 2px dashed var(--shade);
+  }
+  .day li:last-child { border-color: transparent; padding-bottom: 0; }
+  .day li::before {
+    content: ""; position: absolute; left: -8px; top: 8px;
+    width: 14px; height: 14px; border-radius: 50%; background: var(--mitten);
+  }
+  time { color: #4d6488; }
+  h3 { font-size: 1.35rem; margin-bottom: 6px; }
+
+  footer { background: var(--ink); color: var(--snow); padding: 70px 7%; }
+  footer p { font-family: "Gowun Batang", "Batang", serif; font-size: 1.5rem; max-width: 24em; }
+
+  @media (max-width: 560px) {
+    main { margin: 0 7%; padding-right: 0; }
+    .day li { grid-template-columns: 1fr; gap: 0; }
+    .tools { justify-content: flex-start; }
+  }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<header class="field">
+  <svg class="ground" viewBox="0 0 1200 500" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 110 C250 40 430 130 700 80 S1050 30 1200 70 V500 H0Z" fill="#cfd8e4"/>
+    <path d="M0 150 C300 90 520 170 820 120 S1100 110 1200 130 V500 H0Z" fill="#f2f5f8"/>
+  </svg>
+  <canvas id="prints" aria-label="눈밭. 누르거나 끌면 발자국이 남습니다." role="img"></canvas>
+  <div class="title">
+    <h1>눈 오는 날</h1>
+    <p>아직 아무도 걷지 않은 눈밭이에요. 눌러서 끌면 발자국이 남고, 내리는 눈이 천천히 덮어 줍니다.</p>
+  </div>
+  <div class="tools">
+    <label>눈의 양 <input id="amount" type="range" min="40" max="600" value="220"></label>
+    <button id="clear" type="button">발자국 지우기</button>
+  </div>
+</header>
+
+<main>
+  <h2>눈 오는 날의 하루</h2>
+  <ol class="day">
+    <li>
+      <time datetime="07:00">아침 7시</time>
+      <div><h3>창밖이 유난히 환하다</h3><p>커튼을 걷기 전부터 알 수 있어요. 소리가 모두 눈 속에 묻혀 동네가 조용하니까요.</p></div>
+    </li>
+    <li>
+      <time datetime="11:00">오전 11시</time>
+      <div><h3>눈사람은 작게 시작하기</h3><p>주먹만 한 뭉치를 굴리면 금세 무릎 높이가 돼요. 젖은 눈일수록 잘 뭉쳐집니다.</p></div>
+    </li>
+    <li>
+      <time datetime="16:00">오후 4시</time>
+      <div><h3>손이 빨개지면 코코아</h3><p>젖은 장갑은 난로 곁에 널어 두고, 뜨거운 잔을 두 손으로 감싸 쥐어요.</p></div>
+    </li>
+    <li>
+      <time datetime="21:00">밤 9시</time>
+      <div><h3>가로등 아래에서 올려다보기</h3><p>불빛 속으로 떨어지는 눈을 보고 있으면, 내가 위로 떠오르는 것 같아요.</p></div>
+    </li>
+  </ol>
+</main>
+
+<footer>
+  <p>내일 아침이면 오늘의 발자국은 모두 지워지고, 눈밭은 다시 새것이 됩니다.</p>
+</footer>
+
+<script>
+  const sky = document.getElementById('snow');
+  const skyCtx = sky.getContext('2d');
+  const field = document.getElementById('prints');
+  const fieldCtx = field.getContext('2d');
+  const amount = document.getElementById('amount');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let flakes = [];
+  let prints = [];
+  let walking = false, lastStep = null, side = 1;
+
+  function fit(canvas, ctx, w, h) {
+    const ratio = devicePixelRatio || 1;
+    canvas.width = w * ratio;
+    canvas.height = h * ratio;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  }
+  function resize() {
+    fit(sky, skyCtx, innerWidth, innerHeight);
+    fit(field, fieldCtx, field.clientWidth, field.clientHeight);
+    prints = [];
+    firstTrail();
+  }
+
+  function makeFlake() {
+    return { x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+             r: Math.random() * 2.6 + 0.9, phase: Math.random() * 7 };
+  }
+  function setSnow() {
+    const n = Number(amount.value);
+    while (flakes.length < n) flakes.push(makeFlake());
+    flakes.length = n;
+  }
+
+  // 왼발과 오른발이 진행 방향 양옆에 번갈아 찍힌다
+  function stamp(x, y, angle) {
+    side = -side;
+    prints.push({
+      x: x - Math.sin(angle) * 7 * side,
+      y: y + Math.cos(angle) * 7 * side,
+      angle, life: 1
+    });
+    if (prints.length > 400) prints.shift();
+  }
+  function firstTrail() {
+    const w = field.clientWidth, h = field.clientHeight;
+    for (let i = 0; i < 16; i++) {
+      const t = i / 15;
+      stamp(w * (0.05 + t * 0.55), h * (0.75 - t * 0.4 + Math.sin(t * 5) * 0.05), -0.3);
+    }
+  }
+
+  function point(e) {
+    const box = field.getBoundingClientRect();
+    return { x: e.clientX - box.left, y: e.clientY - box.top };
+  }
+  field.addEventListener('pointerdown', e => {
+    walking = true;
+    lastStep = point(e);
+    stamp(lastStep.x, lastStep.y, -Math.PI / 2);
+  });
+  field.addEventListener('pointermove', e => {
+    if (!walking) return;
+    const p = point(e);
+    const dx = p.x - lastStep.x, dy = p.y - lastStep.y;
+    if (Math.hypot(dx, dy) < 24) return;
+    stamp(p.x, p.y, Math.atan2(dy, dx));
+    lastStep = p;
+  });
+  ['pointerup', 'pointercancel'].forEach(type => addEventListener(type, () => walking = false));
+  document.getElementById('clear').addEventListener('click', () => prints = []);
+  amount.addEventListener('input', setSnow);
+
+  function drawPrints(step) {
+    fieldCtx.clearRect(0, 0, field.clientWidth, field.clientHeight);
+    // 눈이 많이 올수록 발자국이 빨리 덮인다
+    const fade = step * flakes.length / 500000;
+    prints = prints.filter(p => (p.life -= fade) > 0);
+    for (const p of prints) {
+      fieldCtx.save();
+      fieldCtx.translate(p.x, p.y);
+      fieldCtx.rotate(p.angle);
+      fieldCtx.globalAlpha = p.life;
+      fieldCtx.fillStyle = '#8298b8';
+      fieldCtx.beginPath();
+      fieldCtx.ellipse(3, 0, 8, 5, 0, 0, Math.PI * 2);   // 앞꿈치
+      fieldCtx.ellipse(-10, 0, 3.5, 4, 0, 0, Math.PI * 2); // 뒤꿈치
+      fieldCtx.fill();
+      fieldCtx.restore();
+    }
+  }
+
+  function drawSnow(step) {
+    skyCtx.clearRect(0, 0, innerWidth, innerHeight);
+    skyCtx.fillStyle = '#fff';
+    skyCtx.shadowColor = 'rgba(70, 95, 135, .55)';
+    skyCtx.shadowBlur = 3;
+    skyCtx.beginPath();
+    for (const f of flakes) {
+      f.phase += 0.015 * step;
+      f.y += (f.r * 0.4 + 0.3) * step;
+      f.x += Math.sin(f.phase) * 0.5 * step;
+      if (f.y > innerHeight + 5) { f.y = -5; f.x = Math.random() * innerWidth; }
+      skyCtx.moveTo(f.x + f.r, f.y);
+      skyCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    }
+    skyCtx.fill();
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const step = Math.min(Math.max((now - last) / 16.7, 0), 3);
+    last = now;
+    drawPrints(step);
+    drawSnow(step * (calm ? 0.3 : 1));
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('resize', () => {
+    // 모바일 주소창 때문에 높이만 바뀔 때는 발자국을 유지한다
+    if (field.width !== Math.round(field.clientWidth * (devicePixelRatio || 1))) resize();
+    else fit(sky, skyCtx, innerWidth, innerHeight);
+  });
+  setSnow();
+  resize();
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>
